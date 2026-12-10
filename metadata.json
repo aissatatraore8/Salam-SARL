@@ -1,0 +1,6 @@
+{
+  "name": "Salam SARL — Agence de Voyage",
+  "description": "Agence de voyage agréée à Bamako : billetterie aérienne internationale, forfaits Hadj & Oumrah, assistance visas, hôtels et transferts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
