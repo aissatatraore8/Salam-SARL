@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Dossier {
+  id                  Int             @id @default(autoincrement())
+  reference           String          @unique @db.VarChar(64)
+  fullName            String          @db.VarChar(255)
+  email               String          @db.VarChar(255)
+  requestType         String          @db.VarChar(120)
+  destinationAndDates String          @db.VarChar(500)
+  status              String          @default("Dossier enregistré") @db.VarChar(100)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  checklist           ChecklistItem[]
+
+  @@map("dossiers")
+}
+
+model ChecklistItem {
+  id        Int     @id @default(autoincrement())
+  code      String  @db.VarChar(64)
+  label     String  @db.VarChar(255)
+  completed Boolean @default(false)
+  dossierId Int
+  dossier   Dossier @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+
+  @@unique([dossierId, code])
+  @@map("checklist_items")
+}
+
+model OmraPackage {
+  id                 String   @id @db.VarChar(64)
+  badge              String   @db.VarChar(120)
+  badgeVariant       String   @db.VarChar(32)
+  title              String   @db.VarChar(255)
+  duration           String   @db.VarChar(64)
+  subtitle           String   @db.VarChar(255)
+  priceLabel         String   @db.VarChar(100)
+  imageUrl           String   @db.Text
+  imageAlt           String   @db.VarChar(255)
+  features           Json
+  quoteType          String   @db.VarChar(120)
+  prefillDestination String   @db.VarChar(255)
+  itinerary          Json
+  includedItems      Json
+  createdAt          DateTime @default(now())
+
+  @@map("omra_packages")
+}
+
+model Destination {
+  id                 String @id @db.VarChar(64)
+  city               String @db.VarChar(120)
+  routeCode          String @db.VarChar(64)
+  description        String @db.VarChar(255)
+  priceLabel         String @db.VarChar(100)
+  imageUrl           String @db.Text
+  imageAlt           String @db.VarChar(255)
+  prefillDestination String @db.VarChar(255)
+
+  @@map("destinations")
+}
+
+model Testimonial {
+  id        String @id @db.VarChar(64)
+  quote     String @db.Text
+  author    String @db.VarChar(120)
+  context   String @db.VarChar(160)
+  dateLabel String @db.VarChar(64)
+
+  @@map("testimonials")
+}
+
+model GuideArticle {
+  id       String @id @db.VarChar(64)
+  category String @db.VarChar(100)
+  title    String @db.VarChar(255)
+  excerpt  String @db.Text
+  readTime String @db.VarChar(80)
+  sections Json
+
+  @@map("guide_articles")
+}

@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState, type FormEvent } from 'react';
 import type { QuoteRequestType } from '../data/salamData';
 import { SalamLogo } from './SalamLogo';
@@ -11,7 +13,7 @@ interface QuoteAndFooterProps {
     email: string;
     requestType: QuoteRequestType;
     destinationAndDates: string;
-  }) => string;
+  }) => Promise<string> | string;
   onOpenClientSpace: () => void;
   onOpenLegal: (kind: 'mentions' | 'apdp') => void;
   onOpenAdvisor: () => void;
@@ -40,6 +42,7 @@ export function QuoteAndFooter({
   const [destinationAndDates, setDestinationAndDates] = useState(prefillDestination);
   const [createdReference, setCreatedReference] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (prefillTrigger > 0) {
@@ -50,7 +53,7 @@ export function QuoteAndFooter({
     }
   }, [prefillType, prefillDestination, prefillTrigger]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -68,16 +71,27 @@ export function QuoteAndFooter({
       return;
     }
 
-    const reference = onSubmitQuote({
-      fullName: trimmedName,
-      email: trimmedEmail,
-      requestType,
-      destinationAndDates: trimmedDest,
-    });
+    setIsSubmitting(true);
+    try {
+      const reference = await onSubmitQuote({
+        fullName: trimmedName,
+        email: trimmedEmail,
+        requestType,
+        destinationAndDates: trimmedDest,
+      });
 
-    setCreatedReference(reference);
-    setFullName('');
-    setEmail('');
+      setCreatedReference(reference);
+      setFullName('');
+      setEmail('');
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Une erreur est survenue lors de l'envoi de votre demande."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -162,9 +176,10 @@ export function QuoteAndFooter({
               </span>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-tertiary transition-colors duration-state-change whitespace-nowrap"
+                disabled={isSubmitting}
+                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-tertiary disabled:opacity-60 transition-colors duration-state-change whitespace-nowrap"
               >
-                <span>Envoyer ma demande</span>
+                <span>{isSubmitting ? 'Enregistrement...' : 'Envoyer ma demande'}</span>
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   send
                 </span>

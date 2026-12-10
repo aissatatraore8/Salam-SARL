@@ -1,61 +1,43 @@
-import { useEffect, useState } from 'react';
-import { DestinationsProcessProof } from './components/DestinationsProcessProof';
-import { HeaderBanner } from './components/HeaderBanner';
-import { HeroAndQuickSearch } from './components/HeroAndQuickSearch';
+'use client';
+
+import { useState } from 'react';
+import { DestinationsProcessProof } from './DestinationsProcessProof';
+import { HeaderBanner } from './HeaderBanner';
+import { HeroAndQuickSearch } from './HeroAndQuickSearch';
 import {
   AdvisorContactModal,
   ClientSpaceModal,
   GuideModal,
   LegalModal,
   OmraDetailModal,
-} from './components/Modals';
-import { QuoteAndFooter } from './components/QuoteAndFooter';
-import { ServicesAndPilgrimage } from './components/ServicesAndPilgrimage';
+} from './Modals';
+import { QuoteAndFooter } from './QuoteAndFooter';
+import { ServicesAndPilgrimage } from './ServicesAndPilgrimage';
 import {
-  INITIAL_DOSSIERS,
   type ClientDossier,
   type GuideArticle,
   type OmraPackage,
   type QuoteRequestType,
   type SearchTabId,
-} from './data/salamData';
+} from '../data/salamData';
 
-const STORAGE_KEY = 'salam_sarl_dossiers_v1';
+interface SalamAppProps {
+  initialDossiers: ClientDossier[];
+}
 
-export default function App() {
+export function SalamApp({ initialDossiers }: SalamAppProps) {
   const [activeSearchTab, setActiveSearchTab] = useState<SearchTabId>('vols');
   const [prefillType, setPrefillType] = useState<QuoteRequestType>("Billet d'avion international");
   const [prefillDestination, setPrefillDestination] = useState('');
   const [prefillTrigger, setPrefillTrigger] = useState(0);
 
-  const [dossiers, setDossiers] = useState<ClientDossier[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as ClientDossier[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch {
-      // Fallback to initial seeded dossier
-    }
-    return INITIAL_DOSSIERS;
-  });
+  const [dossiers, setDossiers] = useState<ClientDossier[]>(initialDossiers);
 
   const [clientSpaceOpen, setClientSpaceOpen] = useState(false);
   const [selectedOmra, setSelectedOmra] = useState<OmraPackage | null>(null);
   const [selectedGuide, setSelectedGuide] = useState<GuideArticle | null>(null);
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [legalKind, setLegalKind] = useState<'mentions' | 'apdp' | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(dossiers));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [dossiers]);
 
   const handlePrefillQuote = (type: QuoteRequestType, destinationAndDates: string) => {
     setPrefillType(type);
@@ -68,42 +50,29 @@ export default function App() {
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSubmitQuote = (payload: {
+  const handleSubmitQuote = async (payload: {
     fullName: string;
     email: string;
     requestType: QuoteRequestType;
     destinationAndDates: string;
-  }) => {
-    const nextNum = 42 + dossiers.length;
-    const reference = `SAL-2026-${String(nextNum).padStart(4, '0')}`;
-    const isPilgrimage =
-      payload.requestType === 'Forfait Oumrah' || payload.requestType === 'Pré-inscription Hadj 2027';
+  }): Promise<string> => {
+    const response = await fetch('/api/dossiers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-    const newDossier: ClientDossier = {
-      reference,
-      fullName: payload.fullName,
-      email: payload.email,
-      requestType: payload.requestType,
-      destinationAndDates: payload.destinationAndDates,
-      createdAt: "Aujourd'hui",
-      status: 'Dossier enregistré',
-      checklist: isPilgrimage
-        ? [
-            { id: 'pass', label: 'Passeport valide (6 mois minimum)', completed: false },
-            { id: 'vax', label: 'Carnet de vaccination (Méningite & Fièvre jaune)', completed: false },
-            { id: 'photo', label: "2 photos d'identité sur fond blanc", completed: false },
-          ]
-        : [
-            { id: 'pass', label: 'Copie du passeport en cours de validité', completed: false },
-            { id: 'dates', label: 'Confirmation des dates flexibles', completed: true },
-          ],
-    };
+    const data = (await response.json()) as { dossier?: ClientDossier; error?: string };
+    if (!response.ok || !data.dossier) {
+      throw new Error(data.error || "Impossible d'enregistrer votre demande.");
+    }
 
-    setDossiers((prev) => [newDossier, ...prev]);
-    return reference;
+    setDossiers((prev) => [data.dossier!, ...prev]);
+    return data.dossier.reference;
   };
 
-  const handleToggleChecklistItem = (reference: string, itemId: string) => {
+  const handleToggleChecklistItem = async (reference: string, itemId: string) => {
+    // Optimistic UI update
     setDossiers((prev) =>
       prev.map((dossier) => {
         if (dossier.reference !== reference) return dossier;
@@ -115,6 +84,23 @@ export default function App() {
         };
       })
     );
+
+    try {
+      const response = await fetch(
+        `/api/dossiers/${encodeURIComponent(reference)}/checklist/${encodeURIComponent(itemId)}`,
+        { method: 'PATCH' }
+      );
+      if (response.ok) {
+        const data = (await response.json()) as { dossier?: ClientDossier };
+        if (data.dossier) {
+          setDossiers((prev) =>
+            prev.map((d) => (d.reference === reference ? data.dossier! : d))
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Failed to sync checklist item with MySQL:', error);
+    }
   };
 
   return (
