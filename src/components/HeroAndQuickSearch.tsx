@@ -94,7 +94,7 @@ export function HeroAndQuickSearch({
   return (
     <>
       <section className="bg-light-primary text-light-on-primary pt-gutter-xl pb-24">
-        <div className="max-w-7xl mx-auto px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div className="w-full px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           <div className="lg:col-span-6 flex flex-col gap-gutter-lg">
             <div className="inline-flex items-center gap-gutter-sm self-start px-gutter-md py-1.5 rounded-full bg-light-primary-container border border-light-on-primary-container/30">
               <span
@@ -154,7 +154,7 @@ export function HeroAndQuickSearch({
         </div>
       </section>
 
-      <section id="recherche" className="-mt-14 relative z-20 max-w-7xl mx-auto px-page-margin">
+      <section id="recherche" className="-mt-14 relative z-20 w-full px-4 sm:px-6 lg:px-10">
         <div className="bg-light-surface-container-lowest rounded-xl border border-light-outline-variant shadow-md p-gutter-lg lg:p-gutter-xl">
           <div>
             <div

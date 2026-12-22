@@ -7,18 +7,76 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id           Int       @id @default(autoincrement())
+  login        String    @unique @db.VarChar(80)
+  passwordHash String    @db.VarChar(255)
+  fullName     String    @db.VarChar(160)
+  email        String?   @unique @db.VarChar(255)
+  role         String    @default("CONSEILLER") @db.VarChar(40)
+  permissions  Json
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("users")
+}
+
+model SiteSetting {
+  key       String   @id @db.VarChar(80)
+  value     String   @db.Text
+  label     String   @db.VarChar(160)
+  category  String   @default("general") @db.VarChar(60)
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model Client {
+  id           Int       @id @default(autoincrement())
+  fullName     String    @db.VarChar(160)
+  email        String    @unique @db.VarChar(255)
+  phone        String    @db.VarChar(40)
+  passwordHash String    @db.VarChar(255)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  dossiers     Dossier[]
+
+  @@map("clients")
+}
+
 model Dossier {
   id                  Int             @id @default(autoincrement())
   reference           String          @unique @db.VarChar(64)
+  clientId            Int?
+  client              Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
   fullName            String          @db.VarChar(255)
   email               String          @db.VarChar(255)
+  phone               String?         @db.VarChar(40)
+  accessCodeHash      String?         @db.VarChar(255)
   requestType         String          @db.VarChar(120)
   destinationAndDates String          @db.VarChar(500)
-  status              String          @default("Dossier enregistré") @db.VarChar(100)
+  status              String          @default("Soumise") @db.VarChar(100)
+  pilgrimageType      String?         @db.VarChar(32)
+  registrationMode    String?         @db.VarChar(32)
+  packageId           String?         @db.VarChar(64)
+  periodLabel         String?         @db.VarChar(120)
+  totalAmount         Int             @default(0)
+  paidAmount          Int             @default(0)
+  adminNote           String?         @db.Text
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
+  omraPackage         OmraPackage?    @relation(fields: [packageId], references: [id], onDelete: SetNull)
   checklist           ChecklistItem[]
+  pilgrims            Pilgrim[]
+  payments            Payment[]
+  notifications       Notification[]
 
+  @@index([email])
+  @@index([clientId])
   @@map("dossiers")
 }
 
@@ -34,22 +92,99 @@ model ChecklistItem {
   @@map("checklist_items")
 }
 
+model Pilgrim {
+  id             Int               @id @default(autoincrement())
+  dossierId      Int
+  dossier        Dossier           @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  reference      String            @unique @db.VarChar(64)
+  firstName      String            @db.VarChar(120)
+  lastName       String            @db.VarChar(120)
+  relationship   String            @default("Responsable") @db.VarChar(64)
+  isResponsible  Boolean           @default(false)
+  gender         String            @default("M") @db.VarChar(16)
+  birthDate      String            @db.VarChar(32)
+  nationality    String            @default("Malienne") @db.VarChar(80)
+  passportNumber String?           @db.VarChar(64)
+  passportExpiry String?           @db.VarChar(32)
+  phone          String?           @db.VarChar(40)
+  roomPreference String            @default("Quadruple") @db.VarChar(40)
+  status         String            @default("Soumise") @db.VarChar(64)
+  adminComment   String?           @db.Text
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  documents      PilgrimDocument[]
+
+  @@index([dossierId])
+  @@map("pilgrims")
+}
+
+model PilgrimDocument {
+  id         Int      @id @default(autoincrement())
+  pilgrimId  Int
+  pilgrim    Pilgrim  @relation(fields: [pilgrimId], references: [id], onDelete: Cascade)
+  docType    String   @db.VarChar(64)
+  label      String   @db.VarChar(160)
+  fileName   String   @db.VarChar(255)
+  storedPath String   @db.VarChar(500)
+  mimeType   String   @db.VarChar(100)
+  fileSize   Int
+  status     String   @default("EN_ATTENTE") @db.VarChar(32)
+  reviewNote String?  @db.Text
+  uploadedAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([pilgrimId])
+  @@map("pilgrim_documents")
+}
+
+model Payment {
+  id         Int      @id @default(autoincrement())
+  dossierId  Int
+  dossier    Dossier  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  amount     Int
+  method     String   @db.VarChar(64)
+  reference  String?  @db.VarChar(120)
+  note       String?  @db.VarChar(255)
+  paidAt     DateTime @default(now())
+  recordedBy String?  @db.VarChar(120)
+
+  @@index([dossierId])
+  @@map("payments")
+}
+
+model Notification {
+  id             Int      @id @default(autoincrement())
+  dossierId      Int?
+  dossier        Dossier? @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  recipientType  String   @db.VarChar(16)
+  recipientEmail String?  @db.VarChar(255)
+  title          String   @db.VarChar(200)
+  message        String   @db.Text
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([recipientType, isRead])
+  @@index([recipientEmail, isRead])
+  @@map("notifications")
+}
+
 model OmraPackage {
-  id                 String   @id @db.VarChar(64)
-  badge              String   @db.VarChar(120)
-  badgeVariant       String   @db.VarChar(32)
-  title              String   @db.VarChar(255)
-  duration           String   @db.VarChar(64)
-  subtitle           String   @db.VarChar(255)
-  priceLabel         String   @db.VarChar(100)
-  imageUrl           String   @db.Text
-  imageAlt           String   @db.VarChar(255)
+  id                 String    @id @db.VarChar(64)
+  badge              String    @db.VarChar(120)
+  badgeVariant       String    @db.VarChar(32)
+  title              String    @db.VarChar(255)
+  duration           String    @db.VarChar(64)
+  subtitle           String    @db.VarChar(255)
+  priceLabel         String    @db.VarChar(100)
+  imageUrl           String    @db.Text
+  imageAlt           String    @db.VarChar(255)
   features           Json
-  quoteType          String   @db.VarChar(120)
-  prefillDestination String   @db.VarChar(255)
+  quoteType          String    @db.VarChar(120)
+  prefillDestination String    @db.VarChar(255)
   itinerary          Json
   includedItems      Json
-  createdAt          DateTime @default(now())
+  createdAt          DateTime  @default(now())
+  dossiers           Dossier[]
 
   @@map("omra_packages")
 }

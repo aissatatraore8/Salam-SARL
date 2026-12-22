@@ -30,7 +30,7 @@ export function HeaderBanner({
           id="top-banner"
           className="bg-light-primary-container text-light-on-primary border-b border-light-on-primary/15"
         >
-          <div className="max-w-7xl mx-auto px-page-margin py-2 flex items-center justify-between gap-gutter-md">
+          <div className="w-full px-4 sm:px-6 lg:px-10 py-2 flex items-center justify-between gap-gutter-md">
             <p className="font-body text-body-md text-light-on-primary text-pretty">
               Inscriptions <strong className="font-bold">Hadj 2027</strong> et{' '}
               <strong className="font-bold">Oumrah Ramadan</strong> ouvertes — Agence agréée,
@@ -51,7 +51,7 @@ export function HeaderBanner({
       )}
 
       <header className="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
-        <div className="max-w-7xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-md">
+        <div className="w-full px-4 sm:px-6 lg:px-10 py-gutter-sm flex items-center justify-between gap-gutter-md">
           <SalamLogo variant="header" />
 
           <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-gutter-lg">

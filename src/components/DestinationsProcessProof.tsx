@@ -3,27 +3,42 @@ import {
   GUIDE_ARTICLES,
   PROCESS_STEPS,
   TESTIMONIALS,
+  type DestinationCard,
   type GuideArticle,
   type QuoteRequestType,
+  type Testimonial,
 } from '../data/salamData';
 import { ResilientImage } from './ResilientImage';
 
 interface DestinationsProcessProofProps {
+  destinations?: DestinationCard[];
+  testimonials?: Testimonial[];
+  guides?: GuideArticle[];
+  showDestinations?: boolean;
+  showTestimonials?: boolean;
+  showGuides?: boolean;
   onPrefillQuote: (type: QuoteRequestType, destinationAndDates: string) => void;
   onOpenGuide: (guide: GuideArticle) => void;
 }
 
 export function DestinationsProcessProof({
+  destinations = DESTINATION_CARDS,
+  testimonials = TESTIMONIALS,
+  guides = GUIDE_ARTICLES,
+  showDestinations = true,
+  showTestimonials = true,
+  showGuides = true,
   onPrefillQuote,
   onOpenGuide,
 }: DestinationsProcessProofProps) {
   return (
     <>
+      {showDestinations && (
       <section
         id="destinations"
         className="bg-light-surface-container-low py-section border-y border-light-outline-variant"
       >
-        <div className="max-w-7xl mx-auto px-page-margin">
+        <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col gap-gutter-xs max-w-2xl mb-gutter-xl">
             <span className="font-label text-label-sm text-light-secondary uppercase tracking-wider">
               Billetterie internationale
@@ -38,7 +53,7 @@ export function DestinationsProcessProof({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-            {DESTINATION_CARDS.map((dest) => (
+            {destinations.map((dest) => (
               <a
                 key={dest.id}
                 href="#devis"
@@ -114,8 +129,9 @@ export function DestinationsProcessProof({
           </div>
         </div>
       </section>
+      )}
 
-      <section id="parcours" className="py-section max-w-7xl mx-auto px-page-margin">
+      <section id="parcours" className="py-section w-full px-4 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           <div className="lg:col-span-5 flex flex-col gap-gutter-md">
             <span className="font-label text-label-sm text-light-secondary uppercase tracking-wider">
@@ -147,8 +163,9 @@ export function DestinationsProcessProof({
         </div>
       </section>
 
+      {showTestimonials && (
       <section className="bg-light-surface-container-low py-section border-y border-light-outline-variant">
-        <div className="max-w-7xl mx-auto px-page-margin">
+        <div className="w-full px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col gap-gutter-xs max-w-2xl mb-gutter-xl">
             <span className="font-label text-label-sm text-light-secondary uppercase tracking-wider">
               Retours d&apos;expérience
@@ -159,7 +176,7 @@ export function DestinationsProcessProof({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-            {TESTIMONIALS.map((item) => (
+            {testimonials.map((item) => (
               <article
                 key={item.id}
                 className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md h-full"
@@ -183,8 +200,10 @@ export function DestinationsProcessProof({
           </div>
         </div>
       </section>
+      )}
 
-      <section id="blog" className="py-section max-w-7xl mx-auto px-page-margin">
+      {showGuides && (
+      <section id="blog" className="py-section w-full px-4 sm:px-6 lg:px-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-xl">
           <div className="flex flex-col gap-gutter-xs max-w-2xl">
             <span className="font-label text-label-sm text-light-secondary uppercase tracking-wider">
@@ -203,7 +222,7 @@ export function DestinationsProcessProof({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-          {GUIDE_ARTICLES.map((guide) => (
+          {guides.map((guide) => (
             <button
               key={guide.id}
               type="button"
@@ -226,6 +245,7 @@ export function DestinationsProcessProof({
           ))}
         </div>
       </section>
+      )}
     </>
   );
 }

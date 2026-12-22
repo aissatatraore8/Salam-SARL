@@ -2,9 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import type { QuoteRequestType } from '../data/salamData';
+import type { SafeClient } from '@/lib/clientAuth';
 import { SalamLogo } from './SalamLogo';
 
 interface QuoteAndFooterProps {
+  currentClient: SafeClient | null;
   prefillType: QuoteRequestType;
   prefillDestination: string;
   prefillTrigger: number;
@@ -14,6 +16,7 @@ interface QuoteAndFooterProps {
     requestType: QuoteRequestType;
     destinationAndDates: string;
   }) => Promise<string> | string;
+  onRequireAuth: (mode: 'login' | 'register', message: string) => void;
   onOpenClientSpace: () => void;
   onOpenLegal: (kind: 'mentions' | 'apdp') => void;
   onOpenAdvisor: () => void;
@@ -28,21 +31,33 @@ const REQUEST_TYPES: QuoteRequestType[] = [
 ];
 
 export function QuoteAndFooter({
+  currentClient,
   prefillType,
   prefillDestination,
   prefillTrigger,
   onSubmitQuote,
+  onRequireAuth,
   onOpenClientSpace,
   onOpenLegal,
   onOpenAdvisor,
 }: QuoteAndFooterProps) {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState(currentClient?.fullName ?? '');
+  const [email, setEmail] = useState(currentClient?.email ?? '');
   const [requestType, setRequestType] = useState<QuoteRequestType>(prefillType);
   const [destinationAndDates, setDestinationAndDates] = useState(prefillDestination);
   const [createdReference, setCreatedReference] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (currentClient) {
+      setFullName(currentClient.fullName);
+      setEmail(currentClient.email);
+    } else {
+      setFullName('');
+      setEmail('');
+    }
+  }, [currentClient]);
 
   useEffect(() => {
     if (prefillTrigger > 0) {
@@ -56,6 +71,14 @@ export function QuoteAndFooter({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
+
+    if (!currentClient) {
+      onRequireAuth(
+        'login',
+        'Connectez-vous ou créez votre compte client Salam SARL pour envoyer votre demande.'
+      );
+      return;
+    }
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
@@ -96,7 +119,7 @@ export function QuoteAndFooter({
 
   return (
     <>
-      <section id="devis" className="pb-section max-w-7xl mx-auto px-page-margin">
+      <section id="devis" className="pb-section w-full px-4 sm:px-6 lg:px-10">
         <div className="bg-light-surface-container-lowest rounded-xl border border-light-outline-variant shadow-sm p-gutter-lg lg:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           <div className="lg:col-span-5 flex flex-col gap-gutter-md">
             <span className="font-label text-label-sm text-light-secondary uppercase tracking-wider">
@@ -111,6 +134,54 @@ export function QuoteAndFooter({
             </p>
           </div>
 
+          {!currentClient ? (
+            <div className="lg:col-span-7 rounded-xl border border-light-outline-variant bg-light-surface-container-low p-6 flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <span
+                  className="material-symbols-outlined text-3xl text-light-primary shrink-0"
+                  aria-hidden="true"
+                >
+                  lock_person
+                </span>
+                <div>
+                  <h3 className="font-title text-title-md text-light-primary">
+                    Compte client requis pour soumettre une demande
+                  </h3>
+                  <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+                    Pour effectuer une demande (billet d&apos;avion, visa, hôtel, Hadj ou Oumrah) et
+                    suivre votre dossier en toute confidentialité, connectez-vous ou inscrivez-vous
+                    comme client Salam SARL.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequireAuth(
+                      'login',
+                      'Connectez-vous à votre compte client Salam SARL pour soumettre votre demande.'
+                    )
+                  }
+                  className="px-6 py-2.5 rounded-full bg-light-primary text-white font-label text-label-lg hover:bg-light-primary-container transition-colors"
+                >
+                  Se connecter
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequireAuth(
+                      'register',
+                      'Créez votre compte client Salam SARL en 30 secondes pour envoyer vos demandes.'
+                    )
+                  }
+                  className="px-6 py-2.5 rounded-full bg-light-secondary text-white font-label text-label-lg hover:bg-light-tertiary transition-colors"
+                >
+                  Créer un compte client
+                </button>
+              </div>
+            </div>
+          ) : (
           <form
             onSubmit={handleSubmit}
             noValidate
@@ -216,11 +287,12 @@ export function QuoteAndFooter({
               </div>
             )}
           </form>
+          )}
         </div>
       </section>
 
       <footer className="bg-light-primary text-light-on-primary border-t border-light-primary-container">
-        <div className="max-w-7xl mx-auto px-page-margin py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-start">
+        <div className="w-full px-4 sm:px-6 lg:px-10 py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-start">
           <div className="md:col-span-4 flex flex-col gap-gutter-xs">
             <SalamLogo variant="footer" />
             <p className="font-body text-body-md text-light-on-primary/85 text-pretty">

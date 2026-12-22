@@ -1,39 +1,65 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DestinationsProcessProof } from './DestinationsProcessProof';
 import { HeaderBanner } from './HeaderBanner';
 import { HeroAndQuickSearch } from './HeroAndQuickSearch';
 import {
   AdvisorContactModal,
-  ClientSpaceModal,
   GuideModal,
   LegalModal,
   OmraDetailModal,
 } from './Modals';
+import { PilgrimageRegistrationModal } from './PilgrimageRegistrationModal';
 import { QuoteAndFooter } from './QuoteAndFooter';
 import { ServicesAndPilgrimage } from './ServicesAndPilgrimage';
 import {
-  type ClientDossier,
+  OMRA_PACKAGES,
+  type DestinationCard,
   type GuideArticle,
   type OmraPackage,
   type QuoteRequestType,
   type SearchTabId,
+  type Testimonial,
 } from '../data/salamData';
+import type { SafeClient } from '@/lib/clientAuth';
+import type { FullDossierDTO } from '@/lib/pilgrimage';
 
 interface SalamAppProps {
-  initialDossiers: ClientDossier[];
+  initialClient: SafeClient | null;
+  initialDossiers: FullDossierDTO[];
+  initialPackages?: OmraPackage[];
+  initialDestinations?: DestinationCard[];
+  initialTestimonials?: Testimonial[];
+  initialGuides?: GuideArticle[];
+  siteSettings?: Record<string, string>;
 }
 
-export function SalamApp({ initialDossiers }: SalamAppProps) {
+export function SalamApp({
+  initialClient,
+  initialDossiers,
+  initialPackages = OMRA_PACKAGES,
+  initialDestinations,
+  initialTestimonials,
+  initialGuides,
+  siteSettings = {},
+}: SalamAppProps) {
+  const router = useRouter();
   const [activeSearchTab, setActiveSearchTab] = useState<SearchTabId>('vols');
   const [prefillType, setPrefillType] = useState<QuoteRequestType>("Billet d'avion international");
   const [prefillDestination, setPrefillDestination] = useState('');
   const [prefillTrigger, setPrefillTrigger] = useState(0);
 
-  const [dossiers, setDossiers] = useState<ClientDossier[]>(initialDossiers);
+  const [currentClient, setCurrentClient] = useState<SafeClient | null>(initialClient);
+  const [dossiers, setDossiers] = useState<FullDossierDTO[]>(initialDossiers);
 
-  const [clientSpaceOpen, setClientSpaceOpen] = useState(false);
+  const [pilgrimageModal, setPilgrimageModal] = useState<{
+    open: boolean;
+    type: 'HADJ' | 'OUMRAH';
+    packageId: string | null;
+  }>({ open: false, type: 'OUMRAH', packageId: null });
+
   const [selectedOmra, setSelectedOmra] = useState<OmraPackage | null>(null);
   const [selectedGuide, setSelectedGuide] = useState<GuideArticle | null>(null);
   const [advisorOpen, setAdvisorOpen] = useState(false);
@@ -50,6 +76,20 @@ export function SalamApp({ initialDossiers }: SalamAppProps) {
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const goToClientSpace = (query = '') => {
+    router.push(`/mon-espace${query}`);
+  };
+
+  const handleStartPilgrimage = (type: 'HADJ' | 'OUMRAH', packageId: string | null = null) => {
+    if (!currentClient) {
+      const nextParam = type === 'HADJ' ? 'hadj' : 'omra';
+      const pkgParam = packageId ? `&pkg=${encodeURIComponent(packageId)}` : '';
+      goToClientSpace(`?next=${nextParam}${pkgParam}`);
+      return;
+    }
+    setPilgrimageModal({ open: true, type, packageId });
+  };
+
   const handleSubmitQuote = async (payload: {
     fullName: string;
     email: string;
@@ -62,52 +102,35 @@ export function SalamApp({ initialDossiers }: SalamAppProps) {
       body: JSON.stringify(payload),
     });
 
-    const data = (await response.json()) as { dossier?: ClientDossier; error?: string };
+    const data = (await response.json()) as {
+      dossier?: { reference: string };
+      error?: string;
+    };
     if (!response.ok || !data.dossier) {
       throw new Error(data.error || "Impossible d'enregistrer votre demande.");
     }
 
-    setDossiers((prev) => [data.dossier!, ...prev]);
-    return data.dossier.reference;
-  };
-
-  const handleToggleChecklistItem = async (reference: string, itemId: string) => {
-    // Optimistic UI update
-    setDossiers((prev) =>
-      prev.map((dossier) => {
-        if (dossier.reference !== reference) return dossier;
-        return {
-          ...dossier,
-          checklist: dossier.checklist.map((item) =>
-            item.id === itemId ? { ...item, completed: !item.completed } : item
-          ),
-        };
-      })
-    );
-
-    try {
-      const response = await fetch(
-        `/api/dossiers/${encodeURIComponent(reference)}/checklist/${encodeURIComponent(itemId)}`,
-        { method: 'PATCH' }
-      );
-      if (response.ok) {
-        const data = (await response.json()) as { dossier?: ClientDossier };
-        if (data.dossier) {
-          setDossiers((prev) =>
-            prev.map((d) => (d.reference === reference ? data.dossier! : d))
-          );
-        }
+    const refresh = await fetch('/api/client/dossiers');
+    if (refresh.ok) {
+      const refreshed = (await refresh.json()) as {
+        authenticated: boolean;
+        client: SafeClient | null;
+        dossiers: FullDossierDTO[];
+      };
+      if (refreshed.authenticated && refreshed.client) {
+        setCurrentClient(refreshed.client);
+        setDossiers(refreshed.dossiers);
       }
-    } catch (error) {
-      console.error('Failed to sync checklist item with MySQL:', error);
     }
+
+    return data.dossier.reference;
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface font-body">
       <HeaderBanner
         dossierCount={dossiers.length}
-        onOpenClientSpace={() => setClientSpaceOpen(true)}
+        onOpenClientSpace={() => goToClientSpace()}
         onJumpToQuote={scrollToQuote}
       />
 
@@ -119,33 +142,52 @@ export function SalamApp({ initialDossiers }: SalamAppProps) {
         />
 
         <ServicesAndPilgrimage
+          packages={initialPackages}
+          showPilgrimage={siteSettings.show_pilgrimage_section !== 'false'}
           onSelectSearchTab={setActiveSearchTab}
           onPrefillQuote={handlePrefillQuote}
           onInspectOmra={setSelectedOmra}
+          onStartPilgrimageRegistration={handleStartPilgrimage}
         />
 
         <DestinationsProcessProof
+          destinations={initialDestinations}
+          testimonials={initialTestimonials}
+          guides={initialGuides}
+          showDestinations={siteSettings.show_destinations_section !== 'false'}
+          showTestimonials={siteSettings.show_testimonials_section !== 'false'}
+          showGuides={siteSettings.show_guides_section !== 'false'}
           onPrefillQuote={handlePrefillQuote}
           onOpenGuide={setSelectedGuide}
         />
 
         <QuoteAndFooter
+          currentClient={currentClient}
           prefillType={prefillType}
           prefillDestination={prefillDestination}
           prefillTrigger={prefillTrigger}
           onSubmitQuote={handleSubmitQuote}
-          onOpenClientSpace={() => setClientSpaceOpen(true)}
+          onRequireAuth={(mode) =>
+            goToClientSpace(`?mode=${mode}&next=devis`)
+          }
+          onOpenClientSpace={() => goToClientSpace()}
           onOpenLegal={setLegalKind}
           onOpenAdvisor={() => setAdvisorOpen(true)}
         />
       </main>
 
-      {clientSpaceOpen && (
-        <ClientSpaceModal
-          dossiers={dossiers}
-          onToggleChecklistItem={handleToggleChecklistItem}
-          onClose={() => setClientSpaceOpen(false)}
-          onCreateNewRequest={scrollToQuote}
+      {pilgrimageModal.open && currentClient && (
+        <PilgrimageRegistrationModal
+          currentClient={currentClient}
+          packages={initialPackages}
+          initialType={pilgrimageModal.type}
+          initialPackageId={pilgrimageModal.packageId}
+          onClose={() => {
+            setPilgrimageModal({ open: false, type: 'OUMRAH', packageId: null });
+          }}
+          onSuccess={(newDossier) => {
+            setDossiers((prev) => [newDossier, ...prev]);
+          }}
         />
       )}
 
@@ -153,7 +195,11 @@ export function SalamApp({ initialDossiers }: SalamAppProps) {
         <OmraDetailModal
           pkg={selectedOmra}
           onClose={() => setSelectedOmra(null)}
-          onReserve={handlePrefillQuote}
+          onReserve={() => {
+            const pkgId = selectedOmra.id;
+            setSelectedOmra(null);
+            handleStartPilgrimage('OUMRAH', pkgId);
+          }}
         />
       )}
 

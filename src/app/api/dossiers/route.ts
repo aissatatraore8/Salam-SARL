@@ -1,10 +1,19 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { formatDossier } from '@/lib/dossiers';
+import { getCurrentClient } from '@/lib/clientAuth';
 
 export async function GET() {
   try {
+    const client = await getCurrentClient();
+    if (!client) {
+      return NextResponse.json({ dossiers: [] });
+    }
+
     const dossiers = await prisma.dossier.findMany({
+      where: {
+        OR: [{ clientId: client.id }, { email: client.email }],
+      },
       include: { checklist: { orderBy: { id: 'asc' } } },
       orderBy: { createdAt: 'desc' },
     });
@@ -23,6 +32,17 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const client = await getCurrentClient();
+    if (!client) {
+      return NextResponse.json(
+        {
+          error:
+            'Vous devez être connecté ou inscrit en tant que client Salam SARL pour envoyer une demande.',
+        },
+        { status: 401 }
+      );
+    }
+
     const body = (await request.json()) as {
       fullName?: string;
       email?: string;
@@ -30,28 +50,14 @@ export async function POST(request: Request) {
       destinationAndDates?: string;
     };
 
-    const fullName = body.fullName?.trim() ?? '';
-    const email = body.email?.trim() ?? '';
+    const fullName = body.fullName?.trim() || client.fullName;
+    const email = client.email;
     const requestType = body.requestType?.trim() || "Billet d'avion international";
     const destinationAndDates =
       body.destinationAndDates?.trim() || 'À préciser avec le conseiller';
 
-    if (fullName.length < 2) {
-      return NextResponse.json(
-        { error: 'Veuillez renseigner votre nom complet.' },
-        { status: 400 }
-      );
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json(
-        { error: 'Veuillez saisir une adresse e-mail valide.' },
-        { status: 400 }
-      );
-    }
-
     const count = await prisma.dossier.count();
-    const nextNum = 41 + count + 1;
+    const nextNum = 42 + count;
     const reference = `SAL-${new Date().getFullYear()}-${String(nextNum).padStart(4, '0')}`;
 
     const isPilgrimage =
@@ -75,16 +81,36 @@ export async function POST(request: Request) {
     const created = await prisma.dossier.create({
       data: {
         reference,
+        clientId: client.id,
         fullName,
         email,
+        phone: client.phone,
         requestType,
         destinationAndDates,
-        status: 'Dossier enregistré',
+        status: 'Soumise',
         checklist: {
           create: checklistItems,
         },
       },
       include: { checklist: { orderBy: { id: 'asc' } } },
+    });
+
+    await prisma.notification.createMany({
+      data: [
+        {
+          dossierId: created.id,
+          recipientType: 'ADMIN',
+          title: `Nouvelle demande de devis (${reference})`,
+          message: `${fullName} a envoyé une demande : ${requestType} — ${destinationAndDates}.`,
+        },
+        {
+          dossierId: created.id,
+          recipientType: 'CLIENT',
+          recipientEmail: email,
+          title: `Demande ${reference} enregistrée`,
+          message: `Votre demande (${requestType}) a bien été transmise à nos conseillers Salam SARL.`,
+        },
+      ],
     });
 
     return NextResponse.json(

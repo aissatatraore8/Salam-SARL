@@ -81,7 +81,7 @@ export interface ClientDossier {
 }
 
 export const HERO_IMAGE = {
-  url: 'https://lh3.googleusercontent.com/aida/ALJJyrCXbKGG_5Qnnmp1Glew8eIehELtGafj8s9hlRpgmYVz8L_OlBTUecqDrT5OYMeXV5kDstzMoXtlCal_UtHKVrvuFvRayWYrzyS1rgqpv3-Zo2BpRg-FYwQ0fVjhV3xLN7eEfUqFQb4ej0DilArLqfgwognuPlaM98zvkqmaNJoBHOlkc8n8_DfcDPdOG9A2U_-IStr1492m_05mIpckE4S21rZq_7VVJV-ZvS_D0YTrPBI32c90cvXAV7E1jS25',
+  url: '/images/hero-flight.jpg',
   alt: "Aile d'avion au-dessus des nuages au lever du soleil",
 };
 
@@ -94,8 +94,7 @@ export const OMRA_PACKAGES: OmraPackage[] = [
     duration: '14J / 13N',
     subtitle: 'Hôtels 5★ face au Haram à La Mecque et à Médine',
     priceLabel: '1 450 000 FCFA',
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrAMvX7WVkSUoucep768pWblPs-R76CTqMJmEjfBQEpHOPnL8v-bbdQGGEkH0oFO9f71hvj2qmAE60VxGl7Y6ZARgHyYcMioVLQxCp3LSrUeYrKzpfHuOqXMYVO_yOi0MGf85fGtsRZzctLQ4BxRjdzIUgDWlQwIaG_kZSU7KsfbFPULQbp6M3tIdPKs42Um_Bm0bI-CzFXZggcOKFZOi3UgmfuwCnUCvCXwX_jUVtEMXu4Zrjvr',
+    imageUrl: '/images/hadj-makkah.jpg',
     imageAlt: 'Esplanade de Masjid al-Haram à La Mecque',
     features: [
       "Billet d'avion aller-retour et visa Omra inclus",
@@ -139,8 +138,7 @@ export const OMRA_PACKAGES: OmraPackage[] = [
     duration: '10J / 09N',
     subtitle: 'Hôtels 4★ sélectionnés à 300 m des mosquées',
     priceLabel: '1 150 000 FCFA',
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrC7imkmmqc94_qvIpEG8njK8SBtqBXBwEBni_S1WfBeW9k4BSCfP9uQXeKGxo7Pa8l7uTkc9P7ibWkd35UEiCmPCcUjXgNLB63c7cbfMfxJdwLOrtDBd0FV-3XuepF_av7ORJ7duZs6vtT3opww-I3Nad5qg5wdgnJtHcjad8R7LRHktQizrIQjQVBFd2geiT2KVF3kNO4DXQkV6D5zXZv-Tz026oQMAD9wfbPWOeRpUEGcMzmGwd2g',
+    imageUrl: '/images/omra-medina.jpg',
     imageAlt: 'Esplanade et ombrelles de la mosquée du Prophète à Médine',
     features: [
       'Tarifs préférentiels pour familles et groupes',
@@ -184,8 +182,7 @@ export const DESTINATION_CARDS: DestinationCard[] = [
     routeCode: 'BKO → IST',
     description: 'Vols directs et escales rapides · 2 bagages soute inclus',
     priceLabel: 'Dès 485 000 FCFA',
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrCY4OApORs5JtqPTM61scVB7FrmM7KTfDdUWVAZsYj1p1xEf1oURlbyVrQYhncQqpYT1rvPeO6fOorqAfNZy0QbRo1RpGTdjL5zKcZnSRdiFmhlRs67Q-mO_RhaaK9oSHRtCnhDUJJNsKJXnLngXPUlObrCxDMEbt8bmmV_KYgk3JpvA3iN8w_ElIMFccWMvK1qby2VHhga_td9_NK0PvPPNq7581mtQNHXZgyXNYlR_oAfxITrVLgs',
+    imageUrl: '/images/dest-istanbul.jpg',
     imageAlt: 'Vue panoramique du Bosphore à Istanbul',
     prefillDestination: 'Bamako (BKO) → Istanbul (IST) — Aller-retour',
   },
@@ -195,8 +192,7 @@ export const DESTINATION_CARDS: DestinationCard[] = [
     routeCode: 'BKO → CDG',
     description: 'Liaisons quotidiennes · Tarifs étudiants, affaires et familles',
     priceLabel: 'Dès 520 000 FCFA',
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrA57h2lyh4nb-X_2c48ZR3XDFwXdr46jr9dOIwk12gF9E9s0RXhWvzo2IZUhea07Dv3_96IROVE-H_-WC87HdpREifRE68aFVrEe4aIDs5INGQoHzU5H6TXHgDO80EQIGfJqHu2fnZtbHEdIen9usZX2oNE0q2i3XQWsBPVvLxi0jRl2jA5LF4XR3lV087HTEz3v49RxDSyveMEC5-moxAp1kJdkt1nW26lkL1Cww6cuhgWWw',
+    imageUrl: '/images/dest-paris.jpg',
     imageAlt: 'Boulevards parisiens et Tour Eiffel sous le soleil',
     prefillDestination: 'Bamako (BKO) → Paris (CDG) — Aller-retour',
   },

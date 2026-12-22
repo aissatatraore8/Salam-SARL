@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: 'Salam SARL — Agence de Voyage | Billetterie, Hajj & Omra',
   description:
     "Avec Salam SARL, réservez vos vols internationaux au meilleur tarif et préparez votre Hajj ou votre Omra avec un accompagnement complet, de la demande de visa jusqu'au retour.",
+  icons: {
+    icon: '/images/salam-logo.png',
+    apple: '/images/salam-logo.png',
+  },
   openGraph: {
     title: 'Salam SARL — Agence de Voyage | Billetterie, Hajj & Omra',
     description: 'Billetterie internationale, Hadj & Oumrah, Visas et Hôtels depuis Bamako, Mali.',
